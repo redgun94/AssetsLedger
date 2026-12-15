@@ -43,4 +43,17 @@ public class UserServiceTest {
         assertThat(saved.getPassword()).isEqualTo("$2a$10$hash");
         assertThat(saved.getRole()).isEqualTo(User.Role.USER);
     }
+
+    @Test
+    @DisplayName("create: guarda el teléfono solo con 10 dígitos")
+    void create_storesPhoneAsTenDigits() {
+        var request = new UserRequestDto("leo@example.com","Test1234!","Leo", "Martinez","+1 (305) 555-1234");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        userService.create(request);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().getPhone()).isEqualTo("3055551234");
+    }
 }

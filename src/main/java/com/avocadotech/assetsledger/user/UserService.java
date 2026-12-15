@@ -2,6 +2,7 @@ package com.avocadotech.assetsledger.user;
 
 import com.avocadotech.assetsledger.common.exception.BusinessRuleException;
 import com.avocadotech.assetsledger.common.exception.InvalidSessionException;
+import com.avocadotech.assetsledger.common.phone.PhoneNumbers;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficerRepository;
 import com.avocadotech.assetsledger.user.dto.UserRequestDto;
 import com.avocadotech.assetsledger.user.dto.UserResponseDto;
@@ -43,7 +44,7 @@ public class UserService {
     }
 
     public List<User> findByPhone(String phone){
-        return userRepository.findByPhone(phone);
+        return PhoneNumbers.normalize(phone).map(userRepository::findByPhone).orElse(List.of());
     }
 
     public UserResponseDto create(@Valid UserRequestDto request){
@@ -56,7 +57,7 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setName(request.name());
         user.setLastName(request.lastName());
-        user.setPhone(request.phone());
+        user.setPhone(PhoneNumbers.normalizeOrThrow(request.phone()));
         user.setRole(User.Role.USER);
         user.setAccountStatus(AccountStatus.PENDING_PROFILE);
 
@@ -109,7 +110,7 @@ public class UserService {
     private void toNewUpdatedUser(User user, UserUpdateRequestDto updatedUser) {
         user.setName(updatedUser.name());
         user.setLastName(updatedUser.lastName());
-        user.setPhone(updatedUser.phone());
+        user.setPhone(PhoneNumbers.normalizeOrThrow(updatedUser.phone()));
 
     }
 
