@@ -4,6 +4,7 @@ import com.avocadotech.assetsledger.client.dto.ClientRequestDto;
 import com.avocadotech.assetsledger.client.dto.ClientResponseDto;
 import com.avocadotech.assetsledger.client.exception.ClientEmailAlreadyExistsException;
 import com.avocadotech.assetsledger.client.exception.ClientNotFoundException;
+import com.avocadotech.assetsledger.common.phone.PhoneNumbers;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficer;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficerService;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,7 @@ public class ClientService {
         client.setFirstName(clientRequestDto.firstName());
         client.setLastName(clientRequestDto.lastName());
         client.setEmail(email);
-        client.setPhone(clientRequestDto.phone());
+        client.setPhone(PhoneNumbers.normalizeOrThrow(clientRequestDto.phone()));
         client.setServiceStatus(Client.ServiceStatus.NO_ACTION);
         client.setLoanOfficer(loanOfficerOwner);
         Client saved =  clientRepository.save(client);
@@ -71,7 +72,7 @@ public class ClientService {
         client.setFirstName(clientRequestDto.firstName());
         client.setLastName(clientRequestDto.lastName());
         client.setEmail(email);
-        client.setPhone(clientRequestDto.phone());
+        client.setPhone(PhoneNumbers.normalizeOrThrow(clientRequestDto.phone()));
         Client saved = clientRepository.save(client);
 
         return returnClientResponseDto(saved);
