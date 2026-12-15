@@ -47,7 +47,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler  {
     }
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException exec){
-        return problem(HttpStatus.CONFLICT, "Conflict",exec.getMessage());
+        return conflict(exec);
     }
     @ExceptionHandler(BusinessRuleException.class)
     public ProblemDetail handleBusinessRule(BusinessRuleException exec){
@@ -70,10 +70,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler  {
 
     @ExceptionHandler(CompanyAlreadyExistsException.class)
     public ProblemDetail handleCompanyAlreadyExists(CompanyAlreadyExistsException exec){
-        ProblemDetail pd = problem(HttpStatus.CONFLICT, "Conflict", exec.getMessage());
+        ProblemDetail pd = conflict(exec);
         pd.setProperty("existingCompany", exec.getCompanyResponseDto());
         return pd;
     }
+    /** 409 with a stable `code` property so clients do not depend on the detail text. */
+    private ProblemDetail conflict(ConflictException exec){
+        ProblemDetail pd = problem(HttpStatus.CONFLICT, "Conflict", exec.getMessage());
+        pd.setProperty("code", exec.getCode().name());
+        return pd;
+    }
+
     private ProblemDetail problem(HttpStatus status, String title, String detail){
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
         pd.setTitle(title);
