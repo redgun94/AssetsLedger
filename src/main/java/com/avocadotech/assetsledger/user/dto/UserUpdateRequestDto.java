@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record UserUpdateRequestDto(
-        @NotBlank @Size(max = 64) String name,
-        @NotBlank @Size(max = 150) String lastName,
+        @NotBlank @Size(min = 2, max = 64) String name,
+        @NotBlank @Size(min = 2, max = 64) String lastName,
         @NotBlank @UsPhone String phone
 ) {
 }
