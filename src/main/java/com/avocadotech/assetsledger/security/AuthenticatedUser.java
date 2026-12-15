@@ -1,5 +1,6 @@
 package com.avocadotech.assetsledger.security;
 
+import com.avocadotech.assetsledger.user.AccountStatus;
 import com.avocadotech.assetsledger.user.User;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,14 +18,15 @@ public class AuthenticatedUser implements UserDetails {
     private final String passwordHash;
     @Getter
     private final User.Role role;
-    private final boolean enabled;
+    @Getter
+    private final AccountStatus accountStatus;
 
     public AuthenticatedUser(User user) {
         this.id = user.getId();
         this.email = user.getEmail();
         this.passwordHash = user.getPassword();
         this.role = user.getRole();
-        this.enabled = !((user.getAccountStatus()  == User.Account_Status.SUSPENDED ) || (user.getAccountStatus() == User.Account_Status.DELETED));
+        this.accountStatus = user.getAccountStatus();
     }
 
     @Override
@@ -33,5 +35,7 @@ public class AuthenticatedUser implements UserDetails {
     }
     @Override public String getUsername() { return email; }
     @Override public String getPassword() { return passwordHash; }
-    @Override public boolean isEnabled() { return enabled; }
+    @Override public boolean isEnabled() {
+        return accountStatus != AccountStatus.SUSPENDED && accountStatus != AccountStatus.DELETED;
+    }
 }

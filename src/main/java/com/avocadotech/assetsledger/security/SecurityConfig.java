@@ -1,5 +1,6 @@
 package com.avocadotech.assetsledger.security;
 
+import com.avocadotech.assetsledger.user.AccountStatus;
 import com.avocadotech.assetsledger.user.User;
 import com.avocadotech.assetsledger.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,8 +77,8 @@ public class SecurityConfig {
     private Converter<Jwt, AbstractAuthenticationToken> rejectDeletedUsers(UserRepository userRepository){
         JwtAuthenticationConverter converter = jwtAuthenticationConverter();
         return jwt -> {
-            if(userRepository.existsByIdAndAccountStatus(CurrentUser.toId(jwt), User.Account_Status.DELETED)){
-                throw new InvalidBearerTokenException("This account has been deleted");
+            if(userRepository.existsByIdAndAccountStatusIn(CurrentUser.toId(jwt), List.of(AccountStatus.SUSPENDED, AccountStatus.DELETED))){
+                throw new InvalidBearerTokenException("This account is suspended or deleted");
             }
             return converter.convert(jwt);
         };
@@ -85,7 +86,7 @@ public class SecurityConfig {
 
     private JwtAuthenticationConverter jwtAuthenticationConverter(){
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName("ROLE");
+        authorities.setAuthoritiesClaimName("role");
         authorities.setAuthorityPrefix("ROLE_");
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(authorities);

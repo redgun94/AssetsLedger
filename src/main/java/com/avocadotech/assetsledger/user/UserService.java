@@ -58,23 +58,23 @@ public class UserService {
         user.setLastName(request.lastName());
         user.setPhone(request.phone());
         user.setRole(User.Role.USER);
-        user.setAccountStatus(User.Account_Status.PENDING_PROFILE);
+        user.setAccountStatus(AccountStatus.PENDING_PROFILE);
 
         User saved = userRepository.save(user);
 
-        return new UserResponseDto(saved.getId(), saved.getName(), saved.getLastName(), saved.getEmail());
+        return new UserResponseDto(saved.getId(), saved.getName(), saved.getLastName(), saved.getEmail(), user.getAccountStatus());
 
     }
     @Transactional
     public void softDelete(UUID id){
         User user = userRepository.findById(id).orElseThrow(()-> new UserNotFoundException(id));
-        if(user.getAccountStatus() == User.Account_Status.DELETED){
+        if(user.getAccountStatus() == AccountStatus.DELETED){
             throw new UserAlreadyDeletedException(id);
         }
         user.setDeletedEmail(user.getEmail());
         user.setEmail(id + "@deleted.invalid");
         user.setDeletedAt(LocalDateTime.now());
-        user.setAccountStatus(User.Account_Status.DELETED);
+        user.setAccountStatus(AccountStatus.DELETED);
         loanOfficerRepository.findByUserId(id).ifPresent(profile -> {
             profile.setDeletedNmls(profile.getNmls());
             profile.setNmls(null);
@@ -87,16 +87,16 @@ public class UserService {
 
     private User findNotDeleted(UUID id){
         return userRepository.findById(id)
-                .filter(user -> user.getAccountStatus() != User.Account_Status.DELETED)
+                .filter(user -> user.getAccountStatus() != AccountStatus.DELETED)
                 .orElseThrow(()-> new UserNotFoundException(id));
     }
 
     private UserResponseDto toResponseDto(User user) {
-        return new UserResponseDto(user.getId(),user.getName(), user.getLastName(), user.getEmail());
+        return new UserResponseDto(user.getId(),user.getName(), user.getLastName(), user.getEmail(), user.getAccountStatus());
     }
 
     public List<UserResponseDto> findAll() {
-        return userRepository.findByAccountStatusNot(User.Account_Status.DELETED).stream().map(this::toResponseDto).toList();
+        return userRepository.findByAccountStatusNot(AccountStatus.DELETED).stream().map(this::toResponseDto).toList();
     }
 
     public UserResponseDto updateById(UserUpdateRequestDto request, UUID id) {
@@ -116,11 +116,11 @@ public class UserService {
     public UserResponseDto getMe(UUID id){
 
         User user = userRepository.findById(id).orElseThrow(()-> new UserNotFoundException(id));
-        if(user.getAccountStatus() == User.Account_Status.DELETED){
+        if(user.getAccountStatus() == AccountStatus.DELETED){
             throw new InvalidSessionException();
         }
 
-        if(user.getAccountStatus() == User.Account_Status.SUSPENDED){
+        if(user.getAccountStatus() == AccountStatus.SUSPENDED){
             throw new InvalidSessionException();
         }
         return toResponseDto(user);

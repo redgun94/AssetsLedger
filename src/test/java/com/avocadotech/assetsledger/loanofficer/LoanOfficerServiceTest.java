@@ -10,6 +10,7 @@ import com.avocadotech.assetsledger.loanofficer.exception.LoanOfficerNotFoundExc
 import com.avocadotech.assetsledger.loanofficer.exception.NmlsAlreadyExistsException;
 import com.avocadotech.assetsledger.loanofficer.exception.NmlsRequiredException;
 import com.avocadotech.assetsledger.loanofficer.exception.ProfileAlreadyCompletedException;
+import com.avocadotech.assetsledger.user.AccountStatus;
 import com.avocadotech.assetsledger.user.User;
 import com.avocadotech.assetsledger.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,7 +67,7 @@ class LoanOfficerServiceTest {
 
         user = new User();
         user.setId(userId);
-        user.setAccountStatus(User.Account_Status.PENDING_PROFILE);
+        user.setAccountStatus(AccountStatus.PENDING_PROFILE);
 
         company = new Company();
         company.setId(UUID.randomUUID());
@@ -102,7 +103,7 @@ class LoanOfficerServiceTest {
         assertThat(saved.getCompany()).isSameAs(company);
         assertThat(saved.getNmls()).isEqualTo(NMLS);
         assertThat(saved.getOfficerType()).isEqualTo(OfficerType.LOAN_OFFICER);
-        assertThat(user.getAccountStatus()).isEqualTo(User.Account_Status.ACTIVE);
+        assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.ACTIVE);
         assertThat(response.nmls()).isEqualTo(NMLS);
         assertThat(response.officerType()).isEqualTo(OfficerType.LOAN_OFFICER);
     }
@@ -180,7 +181,7 @@ class LoanOfficerServiceTest {
                 .isInstanceOf(ProfileAlreadyCompletedException.class);
 
         verify(loanOfficerRepository, never()).save(any());
-        assertThat(user.getAccountStatus()).isEqualTo(User.Account_Status.PENDING_PROFILE);
+        assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_PROFILE);
     }
 
     @Test
@@ -195,7 +196,7 @@ class LoanOfficerServiceTest {
                 .isInstanceOf(NmlsAlreadyExistsException.class);
 
         verify(loanOfficerRepository, never()).save(any());
-        assertThat(user.getAccountStatus()).isEqualTo(User.Account_Status.PENDING_PROFILE);
+        assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_PROFILE);
     }
 
     // ---------- Recursos inexistentes ----------
@@ -225,7 +226,7 @@ class LoanOfficerServiceTest {
                 .isInstanceOf(CompanyNotFoundException.class);
 
         verify(loanOfficerRepository, never()).save(any());
-        assertThat(user.getAccountStatus()).isEqualTo(User.Account_Status.PENDING_PROFILE);
+        assertThat(user.getAccountStatus()).isEqualTo(AccountStatus.PENDING_PROFILE);
     }
 
     // ---------- Consulta del perfil ----------

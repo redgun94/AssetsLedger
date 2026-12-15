@@ -45,7 +45,7 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "account_status", nullable = false)
-    private Account_Status accountStatus ;
+    private  AccountStatus accountStatus ;
 
     @Column(name = "deleted_email")
     private String deletedEmail;
@@ -58,8 +58,6 @@ public class User {
         ADMIN,USER
     }
 
-    public enum Account_Status{
-        PENDING_PROFILE, ACTIVE, SUSPENDED, DELETED
-    }
+
 
 }

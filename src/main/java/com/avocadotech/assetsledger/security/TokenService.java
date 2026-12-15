@@ -32,14 +32,14 @@ public class TokenService {
                 .subject(user.getId().toString())
                 .issuedAt(now)
                 .expiresAt(now.plus(expiration))
-                .claim("ROLE", user.getRole())
+                .claim("role", user.getRole())
                 .build();
 
         String token = jwtEncoder
                 .encode(JwtEncoderParameters.from(header, claims))
                 .getTokenValue();
 
-        return new AuthResponseDto(token, "Bearer", expiration.toSeconds());
+        return new AuthResponseDto(token, "Bearer", expiration.toSeconds(), user.getAccountStatus());
     }
 
 }

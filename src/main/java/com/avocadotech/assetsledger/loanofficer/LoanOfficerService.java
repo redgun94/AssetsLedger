@@ -11,6 +11,7 @@ import com.avocadotech.assetsledger.loanofficer.exception.LoanOfficerNotFoundExc
 import com.avocadotech.assetsledger.loanofficer.exception.NmlsAlreadyExistsException;
 import com.avocadotech.assetsledger.loanofficer.exception.NmlsRequiredException;
 import com.avocadotech.assetsledger.loanofficer.exception.ProfileAlreadyCompletedException;
+import com.avocadotech.assetsledger.user.AccountStatus;
 import com.avocadotech.assetsledger.user.User;
 import com.avocadotech.assetsledger.user.UserRepository;
 import com.avocadotech.assetsledger.user.exception.UserNotFoundException;
@@ -62,7 +63,7 @@ public class LoanOfficerService {
         loanOfficer.setOfficerType(request.officerType());
         loanOfficer.setUser(user);
         loanOfficer.setCompany(company);
-        user.setAccountStatus(User.Account_Status.ACTIVE);
+        user.setAccountStatus(AccountStatus.ACTIVE);
         LoanOfficer saved = loanOfficerRepository.save(loanOfficer);
 
         return new LoanOfficerResponseDto(saved.getNmls(),saved.getOfficerType());
@@ -116,7 +117,7 @@ public class LoanOfficerService {
         loanOfficer.setCompany(company);
         loanOfficer.setNmls(nmls);
         loanOfficer.setOfficerType(request.officerType());
-        user.setAccountStatus(User.Account_Status.ACTIVE);
+        user.setAccountStatus(AccountStatus.ACTIVE);
 
         return toResponseDto(loanOfficerRepository.save(loanOfficer));
     }
