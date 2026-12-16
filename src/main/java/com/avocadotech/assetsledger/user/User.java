@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -52,6 +53,13 @@ public class User {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    /**
+     * Tokens issued up to this moment are rejected; null if the user never logged out.
+     * Only written by UserRepository.invalidateTokens, so saving a stale User cannot undo a logout.
+     */
+    @Column(name = "tokens_valid_from", insertable = false, updatable = false)
+    private Instant tokensValidFrom;
 
 
     public enum Role{

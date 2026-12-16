@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ConcurrentModificationException;
 import java.util.Optional;
@@ -80,6 +81,12 @@ public class UserService {
             profile.setDeletedNmls(profile.getNmls());
             profile.setNmls(null);
         });
+    }
+
+    /** Logs the user out everywhere: every token issued until now stops working. */
+    @Transactional
+    public void logout(UUID id){
+        userRepository.invalidateTokens(id, Instant.now());
     }
 
     public UserResponseDto getById(UUID id){

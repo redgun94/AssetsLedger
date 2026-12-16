@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -42,6 +43,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -49,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/me/**").authenticated()
                         .requestMatchers("/api/v1/companies/**").authenticated()
                         .anyRequest().denyAll())
-                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(rejectDeletedUsers(userRepository))));
+                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(rejectInvalidSessions(userRepository))));
 
         return http.build();
     }
@@ -74,11 +76,11 @@ public class SecurityConfig {
         return source;
     }
 
-    private Converter<Jwt, AbstractAuthenticationToken> rejectDeletedUsers(UserRepository userRepository){
+    private Converter<Jwt, AbstractAuthenticationToken> rejectInvalidSessions(UserRepository userRepository){
         JwtAuthenticationConverter converter = jwtAuthenticationConverter();
         return jwt -> {
-            if(userRepository.existsByIdAndAccountStatusIn(CurrentUser.toId(jwt), List.of(AccountStatus.SUSPENDED, AccountStatus.DELETED))){
-                throw new InvalidBearerTokenException("This account is suspended or deleted");
+            if(userRepository.isSessionInvalid(CurrentUser.toId(jwt), List.of(AccountStatus.SUSPENDED, AccountStatus.DELETED), TokenService.issuedAt(jwt))){
+                throw new InvalidBearerTokenException("This session was closed, or the account is suspended or deleted");
             }
             return converter.convert(jwt);
         };

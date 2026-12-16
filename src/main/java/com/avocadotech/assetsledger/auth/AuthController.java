@@ -3,6 +3,7 @@ package com.avocadotech.assetsledger.auth;
 import com.avocadotech.assetsledger.auth.dto.AuthResponseDto;
 import com.avocadotech.assetsledger.auth.dto.LoginRequestDto;
 import com.avocadotech.assetsledger.security.AuthenticatedUser;
+import com.avocadotech.assetsledger.security.CurrentUser;
 import com.avocadotech.assetsledger.security.TokenService;
 import com.avocadotech.assetsledger.user.UserService;
 import com.avocadotech.assetsledger.user.dto.UserRequestDto;
@@ -14,6 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -39,5 +42,12 @@ public class AuthController {
 
         AuthenticatedUser user = (AuthenticatedUser) authentication.getPrincipal();
         return tokenService.issue(user);
+    }
+
+    /** Closes every session of the signed-in user, on all devices. */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt jwt) {
+        userService.logout(CurrentUser.toId(jwt));
+        return ResponseEntity.noContent().build();
     }
 }
