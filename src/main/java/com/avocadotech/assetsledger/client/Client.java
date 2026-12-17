@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "clients", uniqueConstraints = @UniqueConstraint(columnNames = {"loan_officer_id", "email"}))
+@Table(name = "clients") // email is unique per loan officer among active clients (partial index in V11)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -40,6 +40,10 @@ public class Client {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /** Set when the loan officer deactivates the client; null while active. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
   /*  @Column(name = "ssn_number",nullable = false, unique = true, length = 9)
     private  String ssn;*/

@@ -10,6 +10,7 @@ import com.avocadotech.assetsledger.loanofficer.LoanOfficerService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,7 +31,7 @@ public class ClientService {
         LoanOfficer loanOfficerOwner = loanOfficerService.findProfileOf(userId);
         String email = clientRequestDto.email().trim().toLowerCase();
 
-        if(clientRepository.existsByLoanOfficerIdAndEmail(loanOfficerOwner.getId(),email)){
+        if(clientRepository.existsByLoanOfficerIdAndEmailAndDeletedAtIsNull(loanOfficerOwner.getId(),email)){
             throw  new ClientEmailAlreadyExistsException(email);
         }
 
@@ -48,24 +49,24 @@ public class ClientService {
 
     public ClientResponseDto getById(UUID clientId ,UUID userId) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(userId);
-        return returnClientResponseDto(clientRepository.findByIdAndLoanOfficerId(clientId, loanOfficer.getId())
+        return returnClientResponseDto(clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(clientId, loanOfficer.getId())
                 .orElseThrow(()->new ClientNotFoundException(clientId)));
     }
 
     public List<ClientResponseDto> getMyClients(UUID id) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(id);
-        return clientRepository.findAllByLoanOfficerId(loanOfficer.getId()).stream().map(this::returnClientResponseDto).toList();
+        return clientRepository.findAllByLoanOfficerIdAndDeletedAtIsNull(loanOfficer.getId()).stream().map(this::returnClientResponseDto).toList();
     }
 
     @Transactional
     public ClientResponseDto updateClient(UUID clientId, UUID userId, ClientRequestDto clientRequestDto) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(userId);
-        Client client = clientRepository.findByIdAndLoanOfficerId(clientId, loanOfficer.getId())
+        Client client = clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(clientId, loanOfficer.getId())
                 .orElseThrow(() -> new ClientNotFoundException(clientId));
 
         String email = clientRequestDto.email().trim().toLowerCase();
         if (!email.equals(client.getEmail())
-                && clientRepository.existsByLoanOfficerIdAndEmail(loanOfficer.getId(), email)) {
+                && clientRepository.existsByLoanOfficerIdAndEmailAndDeletedAtIsNull(loanOfficer.getId(), email)) {
             throw new ClientEmailAlreadyExistsException(email);
         }
 
@@ -78,12 +79,13 @@ public class ClientService {
         return returnClientResponseDto(saved);
     }
 
+    /** Soft delete: the client disappears from the API but its data is kept. */
     @Transactional
     public void deleteClient(UUID clientId, UUID userId) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(userId);
-        Client client = clientRepository.findByIdAndLoanOfficerId(clientId, loanOfficer.getId())
+        Client client = clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(clientId, loanOfficer.getId())
                 .orElseThrow(() -> new ClientNotFoundException(clientId));
-        clientRepository.delete(client);
+        client.setDeletedAt(LocalDateTime.now());
     }
 
     private ClientResponseDto returnClientResponseDto(Client client) {

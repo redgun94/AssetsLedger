@@ -50,7 +50,7 @@ class ClientServiceTest {
         Client client = new Client();
         client.setEmail("ana@example.com");
         when(loanOfficerService.findProfileOf(userId)).thenReturn(new LoanOfficer());
-        when(clientRepository.findByIdAndLoanOfficerId(any(), any())).thenReturn(Optional.of(client));
+        when(clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(any(), any())).thenReturn(Optional.of(client));
         when(clientRepository.save(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
 
         clientService.updateClient(clientId, userId, new ClientRequestDto("ana@example.com", "Ana", "Ortiz", "305.555.1234"));
