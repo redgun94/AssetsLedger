@@ -1,6 +1,7 @@
 package com.avocadotech.assetsledger.client;
 
 import com.avocadotech.assetsledger.client.dto.ClientRequestDto;
+import com.avocadotech.assetsledger.common.address.AddressDto;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficer;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficerService;
 import org.junit.jupiter.api.DisplayName;
@@ -30,13 +31,18 @@ class ClientServiceTest {
 
     private final UUID userId = UUID.randomUUID();
 
+    private static ClientRequestDto request(String phone) {
+        return new ClientRequestDto("ana@example.com", "Ana", "Ortiz", phone, "1234",
+                new AddressDto("200 S Biscayne Blvd", "Miami", "FL", "33131"), null, null);
+    }
+
     @Test
     @DisplayName("createClient: guarda el teléfono solo con 10 dígitos")
     void createClient_storesPhoneAsTenDigits() {
         when(loanOfficerService.findProfileOf(userId)).thenReturn(new LoanOfficer());
         when(clientRepository.save(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        clientService.createClient(userId, new ClientRequestDto("ana@example.com", "Ana", "Ortiz", "+1 (305) 555-1234"));
+        clientService.createClient(userId, request("+1 (305) 555-1234"));
 
         ArgumentCaptor<Client> captor = ArgumentCaptor.forClass(Client.class);
         verify(clientRepository).save(captor.capture());
@@ -53,7 +59,7 @@ class ClientServiceTest {
         when(clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(any(), any())).thenReturn(Optional.of(client));
         when(clientRepository.save(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        clientService.updateClient(clientId, userId, new ClientRequestDto("ana@example.com", "Ana", "Ortiz", "305.555.1234"));
+        clientService.updateClient(clientId, userId, request("305.555.1234"));
 
         assertThat(client.getPhone()).isEqualTo("3055551234");
     }

@@ -4,6 +4,7 @@ import com.avocadotech.assetsledger.client.dto.ClientRequestDto;
 import com.avocadotech.assetsledger.client.dto.ClientResponseDto;
 import com.avocadotech.assetsledger.client.exception.ClientEmailAlreadyExistsException;
 import com.avocadotech.assetsledger.client.exception.ClientNotFoundException;
+import com.avocadotech.assetsledger.common.address.AddressMapper;
 import com.avocadotech.assetsledger.common.phone.PhoneNumbers;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficer;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficerService;
@@ -36,10 +37,7 @@ public class ClientService {
         }
 
         Client client = new Client();
-        client.setFirstName(clientRequestDto.firstName());
-        client.setLastName(clientRequestDto.lastName());
-        client.setEmail(email);
-        client.setPhone(PhoneNumbers.normalizeOrThrow(clientRequestDto.phone()));
+        applyDetails(client, clientRequestDto, email);
         client.setServiceStatus(Client.ServiceStatus.NO_ACTION);
         client.setLoanOfficer(loanOfficerOwner);
         Client saved =  clientRepository.save(client);
@@ -47,15 +45,19 @@ public class ClientService {
         return returnClientResponseDto(saved);
     }
 
+    /** Also returns deactivated clients (deletedAt set), which can be viewed but not changed. */
     public ClientResponseDto getById(UUID clientId ,UUID userId) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(userId);
-        return returnClientResponseDto(clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(clientId, loanOfficer.getId())
+        return returnClientResponseDto(clientRepository.findByIdAndLoanOfficerId(clientId, loanOfficer.getId())
                 .orElseThrow(()->new ClientNotFoundException(clientId)));
     }
 
-    public List<ClientResponseDto> getMyClients(UUID id) {
+    public List<ClientResponseDto> getMyClients(UUID id, boolean includeDeactivated) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(id);
-        return clientRepository.findAllByLoanOfficerIdAndDeletedAtIsNull(loanOfficer.getId()).stream().map(this::returnClientResponseDto).toList();
+        List<Client> clients = includeDeactivated
+                ? clientRepository.findAllByLoanOfficerId(loanOfficer.getId())
+                : clientRepository.findAllByLoanOfficerIdAndDeletedAtIsNull(loanOfficer.getId());
+        return clients.stream().map(this::returnClientResponseDto).toList();
     }
 
     @Transactional
@@ -70,22 +72,34 @@ public class ClientService {
             throw new ClientEmailAlreadyExistsException(email);
         }
 
-        client.setFirstName(clientRequestDto.firstName());
-        client.setLastName(clientRequestDto.lastName());
-        client.setEmail(email);
-        client.setPhone(PhoneNumbers.normalizeOrThrow(clientRequestDto.phone()));
+        applyDetails(client, clientRequestDto, email);
         Client saved = clientRepository.save(client);
 
         return returnClientResponseDto(saved);
     }
 
-    /** Soft delete: the client disappears from the API but its data is kept. */
+    /** Soft delete: the client becomes read-only and leaves the default list, but its data is kept. */
     @Transactional
     public void deleteClient(UUID clientId, UUID userId) {
         LoanOfficer loanOfficer = loanOfficerService.findProfileOf(userId);
         Client client = clientRepository.findByIdAndLoanOfficerIdAndDeletedAtIsNull(clientId, loanOfficer.getId())
                 .orElseThrow(() -> new ClientNotFoundException(clientId));
         client.setDeletedAt(LocalDateTime.now());
+    }
+
+    private void applyDetails(Client client, ClientRequestDto request, String email) {
+        client.setFirstName(request.firstName());
+        client.setLastName(request.lastName());
+        client.setEmail(email);
+        client.setPhone(PhoneNumbers.normalizeOrThrow(request.phone()));
+        client.setSsnLast4(request.ssnLast4());
+        client.setAddress(AddressMapper.toEntity(request.address()));
+        client.setLoanNumber(blankToNull(request.loanNumber()));
+        client.setLender(blankToNull(request.lender()));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private ClientResponseDto returnClientResponseDto(Client client) {
@@ -96,7 +110,12 @@ public class ClientService {
                 client.getLastName(),
                 client.getPhone(),
                 client.getServiceStatus(),
-                client.getCreatedAt()
+                client.getCreatedAt(),
+                client.getSsnLast4(),
+                AddressMapper.toAddressResponseDto(client.getAddress()),
+                client.getLoanNumber(),
+                client.getLender(),
+                client.getDeletedAt()
         );
     }
 }

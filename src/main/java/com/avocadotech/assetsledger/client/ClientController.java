@@ -38,9 +38,10 @@ public class ClientController {
 
     @Transactional(readOnly = true)
     @GetMapping
-    public ResponseEntity<List<ClientResponseDto>> getMyClients(@AuthenticationPrincipal Jwt jwt){
+    public ResponseEntity<List<ClientResponseDto>> getMyClients(@AuthenticationPrincipal Jwt jwt,
+                                                                @RequestParam(defaultValue = "false") boolean includeDeactivated){
         UUID userId = UUID.fromString(jwt.getSubject());
-        List<ClientResponseDto> listClients = clientService.getMyClients(userId);
+        List<ClientResponseDto> listClients = clientService.getMyClients(userId, includeDeactivated);
         return ResponseEntity.ok(listClients);
     }
 

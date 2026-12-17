@@ -1,5 +1,6 @@
 package com.avocadotech.assetsledger.client;
 
+import com.avocadotech.assetsledger.common.address.Address;
 import com.avocadotech.assetsledger.loanofficer.LoanOfficer;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -45,8 +46,20 @@ public class Client {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-  /*  @Column(name = "ssn_number",nullable = false, unique = true, length = 9)
-    private  String ssn;*/
+    /** Only the last 4 digits; the full SSN is never stored. Null for clients created before V12. */
+    @Column(name = "ssn_last4", length = 4)
+    private String ssnLast4;
+
+    /** Null for clients created before V12. */
+    @Embedded
+    private Address address;
+
+    @Column(name = "loan_number", length = 50)
+    private String loanNumber;
+
+    /** Free text: the lender working on this client's file. */
+    @Column(name = "lender", length = 150)
+    private String lender;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "service_status",nullable = false)

@@ -35,11 +35,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-class ClientDeactivationIntegrationTest {
+class ClientIntegrationTest {
 
     private static final String URL = "/api/v1/me/clients";
     private static final String BODY = """
-            {"email": "ana@example.com", "firstName": "Ana", "lastName": "Ortiz", "phone": "3055551234"}
+            {"email": "ana@example.com", "firstName": "Ana", "lastName": "Ortiz", "phone": "3055551234", "ssnLast4": "1234",
+             "address": {"street": "200 S Biscayne Blvd", "city": "Miami", "state": "FL", "zipCode": "33131"},
+             "loanNumber": " LN-20458 ", "lender": ""}
             """;
 
     @Autowired MockMvc mockMvc;
@@ -64,8 +66,8 @@ class ClientDeactivationIntegrationTest {
     }
 
     @Test
-    @DisplayName("deactivate: hides the client from the API but keeps the row")
-    void deactivateHidesClientAndKeepsRow() throws Exception {
+    @DisplayName("deactivate: leaves the default list and becomes read-only, keeping the data")
+    void deactivateHidesClientAndKeepsData() throws Exception {
         String url = URL + "/" + client.getId();
 
         call(delete(url), owner).andExpect(status().isNoContent());
@@ -73,13 +75,14 @@ class ClientDeactivationIntegrationTest {
         entityManager.clear();
 
         call(get(URL), owner).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        call(get(url), owner).andExpect(status().isNotFound());
+        call(get(URL).param("includeDeactivated", "true"), owner).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].deletedAt").isNotEmpty());
+        call(get(url), owner).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ana@example.com"))
+                .andExpect(jsonPath("$.deletedAt").isNotEmpty());
         call(put(url).content(BODY), owner).andExpect(status().isNotFound());
         call(delete(url), owner).andExpect(status().isNotFound());
-
-        Client kept = clientRepository.findById(client.getId()).orElseThrow();
-        assertThat(kept.getDeletedAt()).isNotNull();
-        assertThat(kept.getEmail()).isEqualTo("ana@example.com");
     }
 
     @Test
@@ -91,6 +94,37 @@ class ClientDeactivationIntegrationTest {
 
         call(post(URL).content(BODY), owner).andExpect(status().isOk());
         entityManager.flush(); // the database index must accept it too
+    }
+
+    @Test
+    @DisplayName("update: stores the SSN digits, address and optional loan data")
+    void updateStoresDetails() throws Exception {
+        String url = URL + "/" + client.getId();
+        // Clients created before these fields existed have none of them.
+        call(get(url), owner).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ssnLast4").isEmpty()).andExpect(jsonPath("$.address").isEmpty());
+
+        call(put(url).content(BODY), owner).andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+
+        call(get(url), owner).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ssnLast4").value("1234"))
+                .andExpect(jsonPath("$.address.street").value("200 S Biscayne Blvd"))
+                .andExpect(jsonPath("$.address.zipCode").value("33131"))
+                .andExpect(jsonPath("$.loanNumber").value("LN-20458"))
+                .andExpect(jsonPath("$.lender").isEmpty())
+                .andExpect(jsonPath("$.deletedAt").isEmpty());
+    }
+
+    @Test
+    @DisplayName("update: rejects a full SSN and an incomplete address")
+    void updateValidatesDetails() throws Exception {
+        String body = BODY.replace("\"1234\"", "\"123456789\"").replace("\"Miami\"", "\"\"");
+
+        call(put(URL + "/" + client.getId()).content(body), owner).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.ssnLast4").exists())
+                .andExpect(jsonPath("$.errors['address.city']").exists());
     }
 
     @Test
